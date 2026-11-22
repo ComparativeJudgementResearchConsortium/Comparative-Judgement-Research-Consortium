@@ -6,7 +6,11 @@ title: Articles
 
 | Title        | Authors | Publication |  Paper  |  Code  | Tags | Notes |
 | --------     | :-----: | :-----: |  :----: | :----: |----|----|
+| Adaptive comparative judgement: a method in search of a theory in need of an instrument | Jeffrey Buckley, Richard Kimbell | PATT43: The 43rd International Pupils' Attitudes Towards Technology Research Conference | | | | |
+| Alternative strategies for active learning with Bayesian Bradley Terry model | Saman Jayasinghe, Sean Walton, Alma Rahat, Andy Gray, Chris Wheadon | arXiv preprint arXiv:2610.29416 | [paper](https://doi.org/10.48550/arXiv.2610.29416) | | | |
+| Assessing student dance performance in physical education teacher education: a student–expert comparison of analytic rubric scoring and adaptive comparative judgment | Eric Jeisy | Frontiers in Education, 11 | [paper](https://doi.org/10.3389/feduc.2026.1988290) | | | |
 | Learning by comparing: internal feedback and evaluative judgement in peer assessment with comparative judgement |  Marie Hoffelinck, Marie Housen, Florence Pirard, Dominique Verpoorten, Krystel Ciura | ssessment & Evaluation in Higher Education  | [paper](https://doi.org/10.1080/02602938.2026.2725799) | [data](https://osf.io/emh34/overview?view_only=f7aaffa3f71544e59cf10841d80531b3) | | |
+| Rater-mediated comparative judgment in translation quality assessment: reliability, generalizability, and decision validity evidence | Alireza Akbari | Measurement: Interdisciplinary Research and Perspectives | [paper](https://doi.org/10.1080/15366367.2026.2697437) | | | |
 
 ## 2025
 
@@ -87,6 +91,7 @@ title: Articles
 | Free-response tasks in primary mathematics: a window on students’ thinking | Jodie Hunter, Ian Jones | Proceedings of the 41st annual conference of the Mathematics Education Research Group of Australasia | [paper](https://eric.ed.gov/?id=ED592426) | | | |
 | Scoring best-worst data in unbalanced many-item designs, with applications to crowdsourcing semantic judgments | Geoff Hollis | Behavior Research Methods | [paper](https://doi.org/10.3758/s13428-017-0898-2) | | | |
 | The effect of adaptivity on the reliability coefficient in adaptive comparative judgement. | Tom Bramley, Sylvia Vitello | Assessment in Education: Principles, Policy & Practice. | [paper](https://doi.org/10.1080/0969594x.2017.1418734) |  |  | |
+| Using two-alternative forced choice tasks and Thurstone's law of comparative judgments for code-switching research | Hans Stadthagen-González, Luis López, M. Carmen Parafita Couto, C. Alejandro Párraga | Linguistic Approaches to Bilingualism, 8(1) | [paper](https://doi.org/10.1075/lab.16030.sta) | | | |
 | Why rate when you could compare? Using the “EloChoice” package to assess pairwise comparisons of perceived physical strength. | Andrew P. Clark, Kate L. Howard, Andy T. Woods, Ian S. Penton-Voak, Christof Neumann | PLoS ONE | [paper](https://doi.org/10.1080/0969594X.2017.1418734) | | |
 
 
