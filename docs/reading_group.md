@@ -7,6 +7,7 @@ We run a regular reading group discussing comparative judgement papers from a wi
 
 | Month       | Citation |
 |-------------|----------|
+| December 26 | Jones, S. R., Scott, C. J., Barnard, L. A., Highfield, R., Lintott, C. J., & Baeten, E. (2020). The visual complexity of coronal mass ejections follows the solar cycle. Space Weather, 18(10), e2020SW002556. [https://doi.org/10.1029/2020SW002556](https://doi.org/10.1029/2020SW002556) |
 | November 26 | Macrì-Demartino, R., Egidi, L., & Torelli, N. (2026). Bayesian Dynamic Bradley-Terry Model with Commensurate Spike-and-Slab Priors. Journal of Big Data, 13, 153. [https://doi.org/10.1186/s40537-026-01486-6](https://doi.org/10.1186/s40537-026-01486-6) |
 | September 26 | Machado, D. (2026). Generative AI bias against scientific novelty: A cautionary tale from a small-sample evaluation of research proposals. Scientometrics. [https://doi.org/10.1007/s11192-026-05792-x](https://doi.org/10.1007/s11192-026-05792-x) |
 | June 26 | Stadthagen-González, H., Parafita Couto, M. C., Párraga, C. A., & Damian, M. F. (2019). Testing alternative theoretical accounts of code-switching: Insights from comparative judgments of adjective–noun order. International Journal of Bilingualism, 23(1), 200–220. [https://doi.org/10.1177/1367006917728390](https://doi.org/10.1177/1367006917728390) |
