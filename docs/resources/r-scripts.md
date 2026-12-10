@@ -3,9 +3,9 @@ id: r-scripts
 title: R Code for Analysing Decision Data
 ---
 
-**Free R code for turning comparative judgement decisions into scores, and for checking how reliable those scores are.**
+**R code for turning comparative judgement decisions into scores, and for checking how reliable those scores are.**
 
-In a comparative judgement study, judges look at two objects at a time (for example, two pieces of student work) and decide which is better. The R code on this page takes those decisions and fits a [Bradley-Terry model](https://cran.r-project.org/package=BradleyTerry2). The model gives each object a score: objects that were chosen more often, especially over strong objects, get higher scores. The code then reports the scale separation reliability (SSR), and the full version also reports split-half reliability.
+In a comparative judgement study, judges look at two objects at a time (for example, two pieces of student work) and decide which is better. The R code on this page takes those decisions and fits a Bradley-Terry model using the [BradleyTerry2 package](https://cran.r-project.org/package=BradleyTerry2). The model gives each object a score: objects that were chosen more often, especially over strong objects, get higher scores. The code then reports the scale separation reliability (SSR), and the full version also reports split-half reliability.
 
 You need [R](https://www.r-project.org/) and, ideally, [RStudio](https://posit.co/download/rstudio-desktop/), both free. No previous experience of comparative judgement analysis is assumed. Each file starts with step-by-step instructions, and the only line you need to change is the name of your data file.
 
@@ -40,8 +40,6 @@ Two example files let you try the code before using your own data. Put them in t
 
 - <a href="r-scripts/sampleNMMdecisionData.csv" download>sampleNMMdecisionData.csv</a> — 840 decisions on 42 objects by 10 judges, in No More Marking format. These are real decisions, anonymised: judges are numbered, objects have letter codes and dates have been shifted.
 - <a href="r-scripts/sampleMOODLEdecisionData.csv" download>sampleMOODLEdecisionData.csv</a> — 1,228 decisions on 115 objects by 40 judges, in Moodle plugin format. **This file is partly simulated.** Judges 1–16 made real decisions, anonymised in the same way. The decisions of judges 17–40 were generated from the scores the real decisions produce, so that the example has enough comparisons per object to give typical reliability figures.
-
-The example files are for practice only, and their results are not evidence about any real assessment.
 
 ## For more advanced users: speedyBBT
 
