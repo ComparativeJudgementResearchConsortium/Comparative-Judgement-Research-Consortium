@@ -23,6 +23,7 @@ sidebar:
         - guidance
         - repo
         - software
+        - r-scripts
         - bloomsbury-book
     - label: Research Agenda
       children:
