@@ -44,4 +44,4 @@ title: Bloomsbury Book
 
 ## Analysing comparative judgement data
 
-Free R code for analysing comparative judgement decision data, with example data to practise on, is available on our [R code for analysing decision data](r-scripts.html) page. It turns decisions exported from No More Marking or the Moodle comparative judgement plugin into scores for each object, and reports how reliable those scores are.
+The book describes R code for analysing comparative judgement decision data, with example data to practise on. This is available on our [R code for analysing decision data](r-scripts.html) page. 
