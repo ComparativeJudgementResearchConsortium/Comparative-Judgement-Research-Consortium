@@ -41,3 +41,7 @@ title: Bloomsbury Book
 		<a class="btn-secondary" href="https://www.waterstones.com/book/comparative-judgement/ian-jones/marie-josee-bisson/9781350590311" target="_blank" rel="noopener">View at Waterstones</a>
 	</div>
 </div>
+
+## Analysing comparative judgement data
+
+Free R code for analysing comparative judgement decision data, with example data to practise on, is available on our [R code for analysing decision data](r-scripts.html) page. It turns decisions exported from No More Marking or the Moodle comparative judgement plugin into scores for each object, and reports how reliable those scores are.

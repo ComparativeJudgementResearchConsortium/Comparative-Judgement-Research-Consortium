@@ -1,0 +1,12 @@
+# macOS system files
+.DS_Store
+
+# R and RStudio working files
+.Rhistory
+.RData
+.Rproj.user/
+
+# Outputs created when the R code is run or knitted
+docs/resources/r-scripts/*.html
+docs/resources/r-scripts/*.pdf
+docs/resources/r-scripts/*_scores.csv
