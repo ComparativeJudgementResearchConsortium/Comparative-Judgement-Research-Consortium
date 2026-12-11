@@ -67,6 +67,12 @@ scores are.
    as a web page (HTML) and is saved in this folder. A second file, ending in
    _scores.csv, holds the score for every object.
 
+   Knitting can take a minute or two, or longer with many objects or judges.
+   Most of the time goes on the split-half reliability. RStudio has not frozen:
+   the Render tab shows progress. To make it quicker, lower shr_iterations in
+   the header (for example to 20) while you are trying things out, and set it
+   back to 100 for your final report.
+
 YOUR CSV FILE needs one row per decision. Files exported from No More Marking
 and from the Moodle CJ plugin can be used as they are. The columns are:
 
@@ -109,33 +115,13 @@ show_list <- function(x) {
 }
 ```
 
-This report analyses the comparative judgement decisions in
-**`r params$data_file`**. In comparative judgement, judges look at two objects
-at a time and decide which is better. A statistical model, the Bradley-Terry
-model, turns these decisions into a score for each object: objects that were
-chosen more often, especially over strong objects, get higher scores. The report
-then checks how reliable the scores are.
+```{r compute, include = FALSE}
+# =============================================================================
+# ALL THE CALCULATIONS ARE DONE HERE, before the report starts. The sections
+# below only display the results, so they can appear in any order.
+# =============================================================================
 
-Tables and lists show at most **`r n_show`** rows (the `rows_shown` setting).
-The scores for every object are saved to a CSV file (see Section 3).
-
-# Data
-
-The data come from the CSV file named in the `data_file` setting at the top of
-the .Rmd file. Two layouts are accepted:
-
-* **One row per decision** (the usual layout), with columns `chosen` and
-  `notChosen` (as exported by No More Marking) or `Won` and `Lost` (as exported
-  by the Moodle CJ plugin), giving the IDs of the object the judge chose and the
-  one they did not. Other columns, such as `timeTaken` and `createdAt`, are
-  ignored. If there is an `excluded` column, rows marked `TRUE` are left out. A
-  judge column (`judgeName`, `JudgeID`, `judge` or `participant_id`) is needed
-  for the split-half reliability in Section 5.
-* **Counts per pair**: exactly four columns, two object columns followed by the
-  number of times the first object won and the number of times the second
-  object won (e.g. `object1, object2, win1, win2`).
-
-```{r read-data}
+# --- Read the decisions ------------------------------------------------------
 raw <- read.csv(params$data_file, stringsAsFactors = FALSE, check.names = FALSE)
 
 # Remove an unnamed row-number column, which some software adds when saving a CSV
@@ -194,18 +180,7 @@ all_ids <- sort(unique(c(bt_data$player1, bt_data$player2)))
 bt_data$player1 <- factor(bt_data$player1, levels = all_ids)
 bt_data$player2 <- factor(bt_data$player2, levels = all_ids)
 
-show_table(bt_data, "Decisions, as used by the model (player1 is the chosen object)")
-```
-
-The analysis uses **`r sum(bt_data$win1 + bt_data$win2)`** decisions on **`r length(all_ids)`** objects`r if (n_excluded > 0) paste0(" (", n_excluded, " rows left out as excluded, blank or self-comparisons)") else ""`.
-
-## Wins and losses
-
-How many times each object was chosen (wins) and not chosen (losses). Each
-object should appear in a similar number of comparisons; objects with very few
-comparisons get less precise scores.
-
-```{r win-loss}
+# --- Descriptive statistics --------------------------------------------------
 # Count wins and losses for each object, whichever column it appears in
 wins   <- tapply(bt_data$win1, bt_data$player1, sum, default = 0) +
           tapply(bt_data$win2, bt_data$player2, sum, default = 0)
@@ -216,20 +191,15 @@ record <- data.frame(object = all_ids,
                      losses = as.numeric(losses[all_ids]))
 record$comparisons <- record$wins + record$losses
 
-show_table(record, "Wins and losses for each object")
+n_decisions <- sum(bt_data$win1 + bt_data$win2)   # total number of comparisons
+mean_comps  <- mean(record$comparisons)           # average comparisons per object
 
-# Average number of comparisons per object
-mean_comps <- mean(record$comparisons)
+# Comparisons made by each judge (only if the file says who the judges were)
+per_judge <- if (is.null(judge)) NULL else as.numeric(table(judge))
 
 # Objects that won every comparison, or lost every comparison
 perfect <- record$object[record$wins == 0 | record$losses == 0]
-```
 
-Each object was compared **`r sprintf("%.1f", mean_comps)`** times on average.`r if (mean_comps < 10) " **This is a small number.** With fewer than about 10 comparisons per object the scores are imprecise, so expect the reliability figures in Sections 4 and 5 to be low. This reflects the amount of data, not a fault in the analysis." else ""`
-
-`r if (length(perfect)) paste0("**Objects that won or lost every comparison:** ", show_list(perfect), ". The standard model cannot give these objects a sensible score (it would be infinitely high or low); the bias-reduced fit used here gives them finite scores.") else "No object won or lost all of its comparisons."`
-
-```{r connectivity}
 # Check that all objects are linked. Object A need not be compared with object
 # Z directly, but there must be a chain of comparisons joining them (A with B,
 # B with C, ...). If the objects fall into separate groups with no comparisons
@@ -245,51 +215,18 @@ repeat {
 connected <- length(reached) == length(all_ids)
 if (!connected)
   warning("The comparison network is not connected; scores are not comparable across groups.")
-```
 
-All objects are linked by a chain of comparisons: **`r if (connected) "yes" else "NO. The objects fall into separate groups, so scores in different groups cannot be compared"`**.
-
-# Fitting the model
-
-The Bradley-Terry model gives each object a score such that, for any two
-objects, the difference between their scores predicts how likely a judge is to
-choose one over the other. Equal scores mean a 50:50 chance; a difference of 1
-means the higher-scoring object is chosen about 73% of the time, and a
-difference of 2 about 88% of the time.
-
-The table shows the model's raw output. Each estimate is relative to one
-reference object, which is fixed at 0; Section 3 converts these into more
-convenient scores.
-
-```{r fit}
-# Fit the Bradley-Terry model. With bias_reduced = true (the default), the fit
-# uses a small correction (Firth's method) that keeps every score finite, even
-# for an object that won or lost all of its comparisons.
+# --- Fit the Bradley-Terry model ---------------------------------------------
+# With bias_reduced = true (the default), the fit uses a small correction
+# (Firth's method) that keeps every score finite, even for an object that won
+# or lost all of its comparisons.
 model <- BTm(outcome = cbind(win1, win2), player1 = player1, player2 = player2,
              id = "object", data = bt_data, br = params$bias_reduced)
 fit_summary <- summary(model)
 coefs <- as.data.frame(coef(fit_summary))
 coefs <- cbind(object = sub("^object", "", rownames(coefs)), coefs)
-show_table(coefs, sprintf("Model estimates, relative to reference object %s", all_ids[1]),
-           digits = 3)
-```
 
-Residual deviance `r round(model$deviance, 2)` on `r model$df.residual` degrees of
-freedom; AIC `r round(model$aic, 2)`. (These measure how well the model fits.
-They are mainly useful for comparing different models of the same data.)
-
-# Scores
-
-The scores are shifted so that their average is 0: a positive score means the
-object is above average, a negative score below average. Scores are on a
-*log-odds* scale, so the differences between them can be read as in Section 2.
-
-Each score has a *standard error* (SE) showing how precise it is: the smaller
-the SE, the more certain the score. Objects with fewer comparisons usually have
-larger SEs. Technically these are *quasi-standard errors*, which belong to each
-object on its own rather than to its comparison with the reference object.
-
-```{r scores}
+# --- Scores ------------------------------------------------------------------
 # Scores and standard errors from the model
 abilities <- BTabilities(model)
 qv <- qvcalc(abilities)
@@ -303,46 +240,108 @@ scores <- scores[order(-scores$score), ]
 scores$rank <- seq_len(nrow(scores))
 rownames(scores) <- NULL
 
-show_table(scores[, c("rank", "object", "score", "quasi_se", "wins", "losses")],
-           "Scores for each object, highest first (average score 0)",
-           digits = 3,
-           col.names = c("Rank", "Object", "Score", "SE", "Wins", "Losses"))
-
 # Save all the scores in a CSV file in the same folder as the data,
 # e.g. my_decisions.csv -> my_decisions_scores.csv
 scores_file <- sub("\\.csv$", "_scores.csv", params$data_file, ignore.case = TRUE)
 write.csv(scores[, c("rank", "object", "score", "quasi_se", "wins", "losses")],
           scores_file, row.names = FALSE)
+
+# --- Scale Separation Reliability (SSR) --------------------------------------
+obs_var   <- var(scores$score)               # spread of the scores
+error_var <- mean(scores$quasi_se^2)         # average imprecision
+true_var  <- max(obs_var - error_var, 0)     # spread left once imprecision is removed
+ssr <- true_var / obs_var
+sep <- sqrt(true_var) / sqrt(error_var)      # separation index G: another way to express the same idea
+
+# --- Split-half reliability (SHR) --------------------------------------------
+# Split-half reliability needs at least two judges
+shr_ok <- !is.null(judge) && length(unique(judge)) >= 2
+if (shr_ok) {
+  set.seed(params$seed)   # makes the random splits repeatable
+  judges   <- unique(judge)
+  n_half   <- floor(length(judges) / 2)
+  # Fit the model to a subset of the decisions and return the scores
+  fit_half <- function(rows) {
+    m <- BTm(outcome = cbind(win1, win2), player1 = player1, player2 = player2,
+             id = "object", data = bt_data[rows, ], br = params$bias_reduced)
+    BTabilities(m)[, "ability"]
+  }
+  # Repeat: split the judges at random, score each half, correlate the scores
+  shr_r <- replicate(params$shr_iterations, {
+    half1 <- sample(judges, n_half)
+    a1 <- fit_half(judge %in% half1)
+    a2 <- fit_half(!judge %in% half1)
+    # An object that no judge in one half saw has no score there, so it is left out
+    cor(a1, a2, use = "complete.obs")
+  })
+  shr <- mean(shr_r, na.rm = TRUE)
+  shr_sb <- 2 * shr / (1 + shr)   # Spearman-Brown correction to the full set of judges
+}
+
+# --- Bar width for the histogram of scores -----------------------------------
+# Choose a bar width to suit the number of objects (Sturges' rule), rounded
+# to a tidy value (1, 2, 2.5 or 5 times a power of 10)
+n_bins_target <- ceiling(log2(nrow(scores)) + 1)
+score_range   <- diff(range(scores$score))
+if (score_range > 0) {
+  raw_width <- score_range / n_bins_target
+  magnitude <- 10^floor(log10(raw_width))
+  nice      <- c(1, 2, 2.5, 5, 10)
+  bin_width <- magnitude * nice[which(nice >= raw_width / magnitude)[1]]
+} else {
+  bin_width <- 1
+}
 ```
 
-Scores for all `r nrow(scores)` objects are saved to **`r gsub("_", "\\\\_", basename(scores_file))`**.
+This report analyses the comparative judgement decisions in
+**`r params$data_file`**. In comparative judgement, judges look at two objects
+at a time and decide which is better. A statistical model, the Bradley-Terry
+model, turns these decisions into a score for each object: objects that were
+chosen more often, especially over strong objects, get higher scores.
 
-The chart below shows every object's score with a bar of ±1.96 SE either side.
-Where the bars of two objects do not overlap, the difference between them is
-unlikely to be due to chance.
+The report starts with a summary of the data and how reliable the scores are
+(Sections 1 to 4). The details of the data, the model and the score for each
+object follow (Sections 5 to 7).
 
-```{r qv-plot, fig.height = 4, fig.width = 6.5, fig.cap = paste0("Scores with 95", if (knitr::is_latex_output()) "\\%" else "%", " comparison intervals (score ± 1.96 SE)")}
-# One dot per object, lowest score at the bottom, with its interval as a line
-ord <- order(scores$score)
-lo <- scores$score - 1.96 * scores$quasi_se
-hi <- scores$score + 1.96 * scores$quasi_se
-op <- par(mar = c(4, max(6, max(nchar(scores$object)) * 0.55), 1, 1))
-plot(scores$score[ord], seq_along(ord), xlim = range(lo, hi), pch = 19,
-     yaxt = "n", ylab = "", xlab = "Score (log-odds, average 0)")
-axis(2, at = seq_along(ord), labels = scores$object[ord], las = 1, cex.axis = 0.8)
-segments(lo[ord], seq_along(ord), hi[ord], seq_along(ord))
-abline(v = 0, lty = 2, col = "grey50")
-par(op)
+Tables and lists show at most **`r n_show`** rows (the `rows_shown` setting).
+The scores for every object are saved to a CSV file (see Section 7).
+
+# Descriptive statistics
+
+```{r descriptives}
+# A compact "average (lowest to highest)" description of a set of counts
+spread <- function(x) sprintf("%.1f (%d to %d)", mean(x), as.integer(min(x)), as.integer(max(x)))
+
+kable(data.frame(
+        Statistic = c("Number of judges",
+                      "Number of comparisons",
+                      "Number of objects",
+                      "Comparisons per object: average (lowest to highest)",
+                      "Comparisons per judge: average (lowest to highest)"),
+        Value = c(if (is.null(judge)) "not recorded" else length(per_judge),
+                  n_decisions,
+                  length(all_ids),
+                  spread(record$comparisons),
+                  if (is.null(judge)) "not recorded" else spread(per_judge))),
+      booktabs = TRUE, align = c("l", "r"), caption = "Descriptive statistics")
 ```
+
+`r if (n_excluded > 0) paste0(n_excluded, " rows of the file were left out as excluded, blank or self-comparisons. ") else ""`Each comparison is one decision by one judge between two objects. Every object
+should take part in a similar number of comparisons; objects with very few
+comparisons get less precise scores.`r if (mean_comps < 10) " **The average number of comparisons per object is small.** With fewer than about 10 comparisons per object the scores are imprecise, so expect the reliability figures in Sections 2 and 3 to be low. This reflects the amount of data, not a fault in the analysis." else ""`
+
+All objects are linked by a chain of comparisons: **`r if (connected) "yes" else "NO. The objects fall into separate groups, so scores in different groups cannot be compared"`**.
+(Two objects need not be compared directly, but there must be a chain of
+comparisons joining them, for their scores to be on the same scale.)
 
 # Reliability: Scale Separation Reliability (SSR)
 
 Reliability asks: if the judging were repeated, would the objects get similar
 scores? The SSR compares how spread out the scores are with how imprecise they
-are. It runs from 0 to 1, and higher is better. If the scores are widely spread
-and each one is precise, the objects are clearly told apart and the SSR is close
-to 1. Values of 0.8 or above are often treated as acceptable, though there is no
-universal cut-off.
+are (each score's *standard error*, or SE; see Section 7). It runs from 0 to 1,
+and higher is better. If the scores are widely spread and each one is precise,
+the objects are clearly told apart and the SSR is close to 1. Values of 0.8 or
+above are often treated as acceptable, though there is no universal cut-off.
 
 $$
 \mathrm{SSR} = \frac{\mathrm{Var}(\hat\theta) - \overline{\mathrm{SE}^2}}{\mathrm{Var}(\hat\theta)}
@@ -353,12 +352,6 @@ they are) and $\overline{\mathrm{SE}^2}$ is the average squared standard error
 (how imprecise they are).
 
 ```{r ssr}
-obs_var   <- var(scores$score)               # spread of the scores
-error_var <- mean(scores$quasi_se^2)         # average imprecision
-true_var  <- max(obs_var - error_var, 0)     # spread left once imprecision is removed
-ssr <- true_var / obs_var
-sep <- sqrt(true_var) / sqrt(error_var)      # separation index G: another way to express the same idea
-
 kable(data.frame(Statistic = c("Variance of scores",
                                "Average squared SE",
                                "Separation index G",
@@ -385,29 +378,7 @@ reliability would be with all the judges, and is usually the figure to compare
 with the SSR.
 
 ```{r shr}
-# Split-half reliability needs at least two judges
-shr_ok <- !is.null(judge) && length(unique(judge)) >= 2
-if (shr_ok) {
-  set.seed(params$seed)   # makes the random splits repeatable
-  judges   <- unique(judge)
-  n_half   <- floor(length(judges) / 2)
-  # Fit the model to a subset of the decisions and return the scores
-  fit_half <- function(rows) {
-    m <- BTm(outcome = cbind(win1, win2), player1 = player1, player2 = player2,
-             id = "object", data = bt_data[rows, ], br = params$bias_reduced)
-    BTabilities(m)[, "ability"]
-  }
-  # Repeat: split the judges at random, score each half, correlate the scores
-  shr_r <- replicate(params$shr_iterations, {
-    half1 <- sample(judges, n_half)
-    a1 <- fit_half(judge %in% half1)
-    a2 <- fit_half(!judge %in% half1)
-    # An object that no judge in one half saw has no score there, so it is left out
-    cor(a1, a2, use = "complete.obs")
-  })
-  shr <- mean(shr_r, na.rm = TRUE)
-  shr_sb <- 2 * shr / (1 + shr)   # Spearman-Brown correction to the full set of judges
-
+if (shr_ok)
   kable(data.frame(Statistic = c("Judges", "Random splits",
                                  "Average split-half correlation (SHR)",
                                  "Standard deviation of correlations",
@@ -418,7 +389,6 @@ if (shr_ok) {
                                                min(shr_r, na.rm = TRUE),
                                                max(shr_r, na.rm = TRUE), shr_sb)))),
         booktabs = TRUE, align = c("l", "r"), caption = "Split-half reliability")
-}
 ```
 
 `r if (shr_ok) sprintf("**SHR = %.3f** (with Spearman-Brown correction: %.3f)", shr, shr_sb) else "Split-half reliability was not calculated: it needs a judge column (judgeName, JudgeID, judge or participant_id) with at least two judges."`
@@ -433,22 +403,9 @@ abline(v = shr, lty = 2, lwd = 2)
 # Distribution of scores
 
 How the scores are spread: are most objects similar, with a few outliers, or
-spread evenly across the range?
+spread evenly across the range? (Section 7 explains what the scores mean.)
 
 ```{r histogram, fig.height = 4, fig.width = 6, fig.cap = paste0("Histogram of scores (", nrow(scores), " objects, bar width ", bin_width, ")")}
-# Choose a bar width to suit the number of objects (Sturges' rule), rounded
-# to a tidy value (1, 2, 2.5 or 5 times a power of 10)
-n_bins_target <- ceiling(log2(nrow(scores)) + 1)
-score_range   <- diff(range(scores$score))
-if (score_range > 0) {
-  raw_width <- score_range / n_bins_target
-  magnitude <- 10^floor(log10(raw_width))
-  nice      <- c(1, 2, 2.5, 5, 10)
-  bin_width <- magnitude * nice[which(nice >= raw_width / magnitude)[1]]
-} else {
-  bin_width <- 1
-}
-
 # Start and end the bars on multiples of the bar width
 breaks <- seq(floor(min(scores$score) / bin_width),
               ceiling(max(scores$score) / bin_width)) * bin_width
@@ -462,6 +419,95 @@ axis(1, at = breaks)
 ```{r score-summary}
 kable(t(as.matrix(round(summary(scores$score), 3))), booktabs = TRUE, row.names = FALSE,
       caption = "Summary of scores (lowest, quartiles, average, highest)")
+```
+
+# Data
+
+The data come from the CSV file named in the `data_file` setting at the top of
+the .Rmd file. Two layouts are accepted:
+
+* **One row per decision** (the usual layout), with columns `chosen` and
+  `notChosen` (as exported by No More Marking) or `Won` and `Lost` (as exported
+  by the Moodle CJ plugin), giving the IDs of the object the judge chose and the
+  one they did not. Other columns, such as `timeTaken` and `createdAt`, are
+  ignored. If there is an `excluded` column, rows marked `TRUE` are left out. A
+  judge column (`judgeName`, `JudgeID`, `judge` or `participant_id`) is needed
+  for the split-half reliability in Section 3.
+* **Counts per pair**: exactly four columns, two object columns followed by the
+  number of times the first object won and the number of times the second
+  object won (e.g. `object1, object2, win1, win2`).
+
+```{r data-table}
+show_table(bt_data, "Decisions, as used by the model (player1 is the chosen object)")
+```
+
+## Wins and losses
+
+How many times each object was chosen (wins) and not chosen (losses).
+
+```{r win-loss}
+show_table(record, "Wins and losses for each object")
+```
+
+`r if (length(perfect)) paste0("**Objects that won or lost every comparison:** ", show_list(perfect), ". The standard model cannot give these objects a sensible score (it would be infinitely high or low); the bias-reduced fit used here gives them finite scores.") else "No object won or lost all of its comparisons."`
+
+# Fitting the model
+
+The Bradley-Terry model gives each object a score such that, for any two
+objects, the difference between their scores predicts how likely a judge is to
+choose one over the other. Equal scores mean a 50:50 chance; a difference of 1
+means the higher-scoring object is chosen about 73% of the time, and a
+difference of 2 about 88% of the time.
+
+The table shows the model's raw output. Each estimate is relative to one
+reference object, which is fixed at 0; Section 7 converts these into more
+convenient scores.
+
+```{r fit}
+show_table(coefs, sprintf("Model estimates, relative to reference object %s", all_ids[1]),
+           digits = 3)
+```
+
+Residual deviance `r round(model$deviance, 2)` on `r model$df.residual` degrees of
+freedom; AIC `r round(model$aic, 2)`. (These measure how well the model fits.
+They are mainly useful for comparing different models of the same data.)
+
+# Scores
+
+The scores are shifted so that their average is 0: a positive score means the
+object is above average, a negative score below average. Scores are on a
+*log-odds* scale, so the differences between them can be read as in Section 6.
+
+Each score has a *standard error* (SE) showing how precise it is: the smaller
+the SE, the more certain the score. Objects with fewer comparisons usually have
+larger SEs. Technically these are *quasi-standard errors*, which belong to each
+object on its own rather than to its comparison with the reference object.
+
+```{r scores}
+show_table(scores[, c("rank", "object", "score", "quasi_se", "wins", "losses")],
+           "Scores for each object, highest first (average score 0)",
+           digits = 3,
+           col.names = c("Rank", "Object", "Score", "SE", "Wins", "Losses"))
+```
+
+Scores for all `r nrow(scores)` objects are saved to **`r gsub("_", "\\\\_", basename(scores_file))`**.
+
+The chart below shows every object's score with a bar of ±1.96 SE either side.
+Where the bars of two objects do not overlap, the difference between them is
+unlikely to be due to chance.
+
+```{r qv-plot, fig.height = 4, fig.width = 6.5, fig.cap = paste0("Scores with 95", if (knitr::is_latex_output()) "\\%" else "%", " comparison intervals (score ± 1.96 SE)")}
+# One dot per object, lowest score at the bottom, with its interval as a line
+ord <- order(scores$score)
+lo <- scores$score - 1.96 * scores$quasi_se
+hi <- scores$score + 1.96 * scores$quasi_se
+op <- par(mar = c(4, max(6, max(nchar(scores$object)) * 0.55), 1, 1))
+plot(scores$score[ord], seq_along(ord), xlim = range(lo, hi), pch = 19,
+     yaxt = "n", ylab = "", xlab = "Score (log-odds, average 0)")
+axis(2, at = seq_along(ord), labels = scores$object[ord], las = 1, cex.axis = 0.8)
+segments(lo[ord], seq_along(ord), hi[ord], seq_along(ord))
+abline(v = 0, lty = 2, col = "grey50")
+par(op)
 ```
 
 # Software
