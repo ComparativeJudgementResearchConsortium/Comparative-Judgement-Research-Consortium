@@ -22,7 +22,7 @@ Files from either platform can be used as they are exported. The code recognises
 
 ## The files
 
-<a href="r-scripts/BTm_analysis.Rmd" download><strong>BTm_analysis.Rmd</strong></a> — the full analysis (R Markdown). Click *Knit* in RStudio to produce a report as a web page, containing:
+<a href="r-scripts/BTm_analysis.zip" download><strong>BTm_analysis.zip</strong></a> — the full analysis (R Markdown). Unzip it to get a folder containing `BTm_analysis.Rmd` and the two example data files. Open `BTm_analysis.Rmd` in RStudio and click *Knit* to produce a report as a web page, containing:
 
 - a summary of the data, including how many times each object was compared
 - the score for each object, with standard errors and a chart
@@ -36,7 +36,7 @@ The report explains each result in plain language. It also warns you if there ar
 
 ### Example data
 
-Two example files let you try the code before using your own data. Put them in the same folder as the code.
+Two example files let you try the code before using your own data. They are already included in `BTm_analysis.zip`. To use them with `BTm_scores_simple.R`, download them below and put them in the same folder as the script.
 
 - <a href="r-scripts/sampleNMMdecisionData.csv" download>sampleNMMdecisionData.csv</a> — 840 decisions on 42 objects by 10 judges, in No More Marking format. These are real decisions, anonymised: judges are numbered, objects have letter codes and dates have been shifted.
 - <a href="r-scripts/sampleMOODLEdecisionData.csv" download>sampleMOODLEdecisionData.csv</a> — 1,228 decisions on 115 objects by 40 judges, in Moodle plugin format. **This file is partly simulated.** Judges 1–16 made real decisions, anonymised in the same way. The decisions of judges 17–40 were generated from the scores the real decisions produce, so that the example has enough comparisons per object to give typical reliability figures.
