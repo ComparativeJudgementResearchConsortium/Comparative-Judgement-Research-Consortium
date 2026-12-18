@@ -252,6 +252,10 @@ error_var <- mean(scores$quasi_se^2)         # average imprecision
 true_var  <- max(obs_var - error_var, 0)     # spread left once imprecision is removed
 ssr <- true_var / obs_var
 sep <- sqrt(true_var) / sqrt(error_var)      # separation index G: another way to express the same idea
+# The same reliability as calculated from sirt's sepG value, which uses the
+# observed spread of the scores: G^2 / (1 + G^2) = obs_var / (obs_var + error_var).
+# Shown only for comparison with studies that report it; always higher than the SSR.
+ssr_sepG <- obs_var / (obs_var + error_var)
 
 # --- Split-half reliability (SHR) --------------------------------------------
 # Split-half reliability needs at least two judges
@@ -274,7 +278,7 @@ if (shr_ok) {
     # An object that no judge in one half saw has no score there, so it is left out
     cor(a1, a2, use = "complete.obs")
   })
-  shr <- mean(shr_r, na.rm = TRUE)
+  shr <- median(shr_r, na.rm = TRUE)
   shr_sb <- 2 * shr / (1 + shr)   # Spearman-Brown correction to the full set of judges
 }
 
@@ -351,12 +355,21 @@ where $\mathrm{Var}(\hat\theta)$ is the variance of the scores (how spread out
 they are) and $\overline{\mathrm{SE}^2}$ is the average squared standard error
 (how imprecise they are).
 
+This is the standard formula, and it gives the same result as the `mle.rel`
+value from the `btm()` function in the R package sirt. Some studies instead
+calculate the SSR from sirt's `sepG` value as $G^2/(1+G^2)$. Because `sepG` uses
+the observed spread of the scores, not the spread once imprecision is removed,
+that gives a higher figure: an SSR of 0.70 here would be 0.77 that way. The
+table shows both, so you can compare with published values, but check which
+method a study used before comparing.
+
 ```{r ssr}
 kable(data.frame(Statistic = c("Variance of scores",
                                "Average squared SE",
-                               "Separation index G",
-                               "SSR"),
-                 Value = c(obs_var, error_var, sep, ssr)),
+                               "Separation index G (not the same as sirt's sepG)",
+                               "SSR",
+                               "SSR as calculated from sirt's sepG (for comparison only)"),
+                 Value = c(obs_var, error_var, sep, ssr, ssr_sepG)),
       digits = 3, booktabs = TRUE, caption = "Scale Separation Reliability")
 ```
 
@@ -370,17 +383,18 @@ decisions, and the two sets of scores are correlated. A correlation close to 1
 means the two groups of judges ranked the objects in much the same way. Because
 any single split could be lucky or unlucky, this is repeated
 **`r params$shr_iterations`** times (the `shr_iterations` setting) and the
-correlations are averaged.
+median (middle value) of the correlations is reported.
 
 Each half contains only half the judges, so the SHR describes the reliability
 of a group that size. The Spearman-Brown correction estimates what the
-reliability would be with all the judges, and is usually the figure to compare
-with the SSR.
+reliability would be with all the judges. The uncorrected version is normally 
+reported but if you lack enough judgements a case can be made using 
+Spearman-Brown, see [this article](https://link.springer.com/article/10.3758/s13428-025-02744-w). 
 
 ```{r shr}
 if (shr_ok)
   kable(data.frame(Statistic = c("Judges", "Random splits",
-                                 "Average split-half correlation (SHR)",
+                                 "Median split-half correlation (SHR)",
                                  "Standard deviation of correlations",
                                  "Lowest correlation", "Highest correlation",
                                  "SHR with Spearman-Brown correction"),
@@ -391,9 +405,9 @@ if (shr_ok)
         booktabs = TRUE, align = c("l", "r"), caption = "Split-half reliability")
 ```
 
-`r if (shr_ok) sprintf("**SHR = %.3f** (with Spearman-Brown correction: %.3f)", shr, shr_sb) else "Split-half reliability was not calculated: it needs a judge column (judgeName, JudgeID, judge or participant_id) with at least two judges."`
+`r if (shr_ok) sprintf("**SHR = %.3f** (Spearman-Brown corrected, for reference: %.3f)", shr, shr_sb) else "Split-half reliability was not calculated: it needs a judge column (judgeName, JudgeID, judge or participant_id) with at least two judges."`
 
-```{r shr-plot, eval = shr_ok, fig.height = 3.5, fig.width = 6, fig.cap = paste0("Split-half correlations from ", params$shr_iterations, " random splits of the judges (dashed line: average)")}
+```{r shr-plot, eval = shr_ok, fig.height = 3.5, fig.width = 6, fig.cap = paste0("Split-half correlations from ", params$shr_iterations, " random splits of the judges (dashed line: median)")}
 # How much the correlation varied from one random split to another
 hist(shr_r, breaks = 20, col = "grey75", border = "white", main = "",
      xlab = "Split-half correlation", ylab = "Number of splits", las = 1)
@@ -512,7 +526,12 @@ par(op)
 
 # Software
 
-R packages used to produce this report (useful when reporting your methods):
+When reporting your methods, you could write: scores were estimated with the
+Bradley-Terry model using the R package BradleyTerry2`r if (params$bias_reduced) " (with Firth bias reduction)" else ""`.
+The SSR was calculated as $(\mathrm{Var} - \overline{\mathrm{SE}^2})/\mathrm{Var}$
+using quasi-standard errors`r if (shr_ok) paste0("; the SHR is the median correlation over ", params$shr_iterations, " random splits of the judges, without Spearman-Brown correction") else ""`.
+
+R packages used to produce this report:
 
 ```{r session, echo = FALSE}
 sessionInfo()$otherPkgs |> names() |> paste(collapse = ", ") |> cat()
